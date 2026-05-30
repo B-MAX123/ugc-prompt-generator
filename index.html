@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UGC Video Prompt Generator</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#0a0a0f;--panel:#13131c;--line:#23232f;--accent:#ff2d75;--accent2:#00e5ff;--text:#e8e8f0;--muted:#75758a;}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:radial-gradient(circle at 20% 0%,#1a0a1f 0%,var(--bg) 45%);color:var(--text);font-family:'Sora',sans-serif;min-height:100vh;padding:28px;}
+  h1{font-size:1.5rem;font-weight:800;letter-spacing:-.5px}
+  h1 span{color:var(--accent)}
+  .sub{color:var(--muted);font-size:.82rem;margin-top:4px}
+  .wrap{display:grid;grid-template-columns:1fr 1fr;gap:20px;max-width:1200px;margin:24px auto 0}
+  @media(max-width:820px){.wrap{grid-template-columns:1fr}}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px}
+  label{display:block;font-size:.72rem;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin:14px 0 6px}
+  label:first-of-type{margin-top:0}
+  .brief-sub{font-size:.74rem;color:var(--muted);margin-bottom:6px}
+  .chip-group{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;margin-bottom:2px;padding:2px 0}
+  .chip{display:inline-flex;align-items:center;gap:5px;cursor:pointer;font-size:.78rem;color:var(--text);user-select:none;white-space:nowrap}
+  .chip input{display:none}
+  .chip-circle{width:14px;height:14px;border-radius:50%;border:1.5px solid var(--muted);display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .15s}
+  .chip-square{width:14px;height:14px;border-radius:3px;border:1.5px solid var(--muted);display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .15s}
+  .chip input:checked~.chip-circle{border-color:var(--accent2);background:var(--accent2)}
+  .chip input:checked~.chip-circle::after{content:'';width:5px;height:5px;border-radius:50%;background:#000}
+  .chip input:checked~.chip-square{border-color:var(--accent2);background:var(--accent2)}
+  .chip input:checked~.chip-square::after{content:'✓';font-size:9px;color:#000;line-height:1}
+  .chip input:checked~span{color:var(--text)}
+  .chip span{color:var(--muted);transition:color .15s}
+  .chip:hover span{color:var(--text)}
+  .chip:hover .chip-circle,.chip:hover .chip-square{border-color:var(--text)}
+  .sec-label{font-size:.72rem;font-weight:400;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin:14px 0 6px;display:block}
+  input,textarea,select{width:100%;background:#0c0c14;border:1px solid var(--line);color:var(--text);border-radius:9px;padding:10px 12px;font-family:'Sora',sans-serif;font-size:.9rem;resize:vertical;}
+  input:focus,textarea:focus,select:focus{outline:none;border-color:var(--accent)}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .desc{font-size:.74rem;color:var(--accent2);margin-top:6px;min-height:1.1em}
+  .out{background:#08080d;border:1px solid var(--line);border-radius:10px;padding:16px;font-family:'JetBrains Mono',monospace;font-size:.78rem;line-height:1.55;color:#c8c8d8;white-space:pre-wrap;height:600px;overflow:auto;}
+  .bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+  .bar h2{font-size:.95rem;font-weight:600}
+  button{background:linear-gradient(135deg,var(--accent),#ff6a3d);color:#fff;border:none;padding:9px 18px;border-radius:9px;font-family:'Sora',sans-serif;font-weight:600;font-size:.82rem;cursor:pointer;}
+  button:active{transform:scale(.97)}
+  .copied{background:var(--accent2)!important;color:#003}
+</style>
+</head>
+<body>
+  <div style="max-width:1200px;margin:0 auto">
+    <h1>🎬 UGC Video <span>Prompt Generator</span></h1>
+    <p class="sub">51 style dalam 9 kategori. Pilih style, isi produk, copy prompt ke AI video.</p>
+  </div>
+
+  <div class="wrap">
+    <div class="panel">
+      <label>Platform Generate</label>
+      <select id="platform">
+        <option value="generic">🌐 Generic / Universal</option>
+        <option value="grok">🤖 Grok (xAI Aurora)</option>
+        <option value="veo">🎬 Veo (Google DeepMind)</option>
+        <option value="seedance">🌱 Seedance (ByteDance)</option>
+        <option value="happyhorse">🐴 Happy Horse</option>
+        <option value="kling">🎯 Kling AI</option>
+        <option value="runway">✈️ Runway ML (Gen-3)</option>
+        <option value="pika">💥 Pika Labs</option>
+        <option value="luma">🌙 Luma Dream Machine</option>
+        <option value="hailuo">🌊 Hailuo / MiniMax</option>
+        <option value="vidu">🎮 Vidu</option>
+        <option value="sora2">🔮 Sora 2 (OpenAI)</option>
+      </select>
+      <div class="desc" id="platformDesc"></div>
+
+      <label>Style</label>
+      <select id="style"></select>
+      <div class="desc" id="styleDesc"></div>
+
+      <label>Brand</label>
+      <input id="brand" placeholder="cth: GlowLab">
+      <label>Nama Produk</label>
+      <input id="produk" placeholder="cth: Serum Vitamin C Brightening">
+      <label>Masalah / Pain Point</label>
+      <input id="masalah" placeholder="cth: kulit kusam & flek hitam">
+      <label>Manfaat / Benefit Utama</label>
+      <input id="manfaat" placeholder="cth: kulit cerah merata dalam 7 hari">
+      <label>Campaign / Penawaran</label>
+      <input id="campaign" placeholder="cth: Diskon 50% + free ongkir, stok terbatas">
+      <div class="row">
+        <div style="grid-column:1/-1"><label>Durasi (detik)</label><input id="durasi" type="number" value="10" min="6" max="60" style="max-width:120px"></div>
+      </div>
+
+      <span class="sec-label">Gender</span>
+      <div class="chip-group" id="genderGroup">
+        <label class="chip"><input type="radio" name="gender" value="wanita" checked><div class="chip-circle"></div><span>Wanita</span></label>
+        <label class="chip"><input type="radio" name="gender" value="pria"><div class="chip-circle"></div><span>Pria</span></label>
+        <label class="chip"><input type="radio" name="gender" value="uniseks"><div class="chip-circle"></div><span>Uniseks</span></label>
+      </div>
+
+      <span class="sec-label">Estetika Umum</span>
+      <div class="chip-group" id="etetikaGroup">
+        <label class="chip"><input type="checkbox" name="estetika" value="Cantik" checked><div class="chip-square"></div><span>Cantik / Tampan</span></label>
+        <label class="chip"><input type="checkbox" name="estetika" value="Anggun" checked><div class="chip-square"></div><span>Anggun / Karismatik</span></label>
+        <label class="chip"><input type="checkbox" name="estetika" value="Modern"><div class="chip-square"></div><span>Modern</span></label>
+        <label class="chip"><input type="checkbox" name="estetika" value="Klasik"><div class="chip-square"></div><span>Klasik</span></label>
+        <label class="chip"><input type="checkbox" name="estetika" value="Eksotis"><div class="chip-square"></div><span>Eksotis</span></label>
+        <label class="chip"><input type="checkbox" name="estetika" value="Kasual"><div class="chip-square"></div><span>Kasual</span></label>
+        <label class="chip"><input type="checkbox" name="estetika" value="Berhijab"><div class="chip-square"></div><span>Berhijab</span></label>
+      </div>
+
+      <span class="sec-label">Kondisi Wajah / Kulit</span>
+      <div class="chip-group" id="kondisiGroup">
+        <label class="chip"><input type="radio" name="kondisi" value="Alami" checked><div class="chip-circle"></div><span>Alami</span></label>
+        <label class="chip"><input type="radio" name="kondisi" value="Dengan Makeup"><div class="chip-circle"></div><span>Dengan Makeup</span></label>
+        <label class="chip"><input type="radio" name="kondisi" value="Kulit Sehat"><div class="chip-circle"></div><span>Kulit Sehat</span></label>
+        <label class="chip"><input type="radio" name="kondisi" value="Kulit Glowing"><div class="chip-circle"></div><span>Kulit Glowing</span></label>
+      </div>
+      <label style="margin-top:10px">Custom Character <span style="color:var(--accent2);font-size:.68rem;text-transform:none;letter-spacing:0">(Opsional)</span></label>
+      <input id="customChar" placeholder="cth: wanita paruh baya, berpenampilan misterius dan elegan">
+      <label>CTA (ajakan)</label>
+      <input id="cta" placeholder="cth: Klik keranjang kuning sekarang sebelum kehabisan!">
+      <label>Brief Request <span style="color:var(--accent2);font-size:.68rem;text-transform:none;letter-spacing:0">(Opsional)</span></label>
+      <div class="brief-sub">Instruksi khusus adegan, kata-kata, atau arahan kreatif yang kamu inginkan</div>
+      <textarea id="brief" rows="3" placeholder="Contoh: Tampilkan adegan unboxing di awal, gunakan warna cerah, sebutkan diskon 50%, tambahkan scene before-after di tengah video..."></textarea>
+    </div>
+
+    <div class="panel">
+      <div class="bar"><h2>Generated Prompt</h2><button id="copyBtn" onclick="copyOut()">Copy</button></div>
+      <div class="out" id="output"></div>
+    </div>
+  </div>
+
+<script>
+const CATS=[
+ ["🔥 Viral & Trending",[
+  ["douyin","🚀 Douyin Style","Video cepat ala Douyin, hook ekstrem, ultra-fast jump cuts, speed ramping kurva S, ASMR tajam",{camera:"Extreme Close-up | Ultra-fast Jump Cuts | Whip Pans | Speed Ramping S-Curve",atmosfer:"High Energy | Dramatic Contrast | Neon Accents",ai:"velocity: Ultra_Fast, cutting_rate: Staccato_0.5s, speed_ramp: S_Curve_Aggressive, transition: Whip_Pan_Beat_Sync, audio: ASMR_Sharp_SFX",objective:"Hook ekstrem di 1.5 detik pertama, jump cuts 0.5s, speed ramp agresif, SFX ASMR yang bikin puas instan.",emosi:"INSTANT GRATIFICATION - puas instan, addicting, takut rugi kalau scroll",tone:"RAPID-FIRE & STACCATO - cepat seperti nge-rap, tiap kata tajam",alur:"Shock hook (1.5s) → staccato montage whip pan → speed ramp slow-mo reveal",visual:"extreme close-up, whip pan, S-curve ramp",narasi:"CEPAT, staccato, ekspresif",format:"Problem-solution super padat tanpa jeda"}],
+  ["ugc_viral","🚀 UGC Viral Style","Style trendy yang bikin penasaran dan langsung tepat sasaran ke market",{camera:"Handheld | Casual Close-up | Quick Reframe",atmosfer:"Trendy | Bright | Relatable",ai:"velocity: Fast, cutting_rate: Snappy_1s, transition: Hard_Cut, audio: Trending_Vibe",objective:"Konten super trendy yang memancing rasa penasaran dan langsung relevan ke target market.",emosi:"CURIOSITY - penonton penasaran dan merasa kontennya ngomong langsung ke mereka",tone:"NATURAL & TRENDY - santai khas creator viral, percaya diri",alur:"Hook penasaran (2s) → demo cepat → payoff jelas → CTA",visual:"handheld casual, snappy cut, trendy framing",narasi:"NATURAL, percaya diri, trendy",format:"Curiosity hook lalu langsung jawab"}],
+  ["text_overlay","📝 Viral Text Overlay","Video dengan text overlay yang viral dan catchy",{camera:"Static + Subtle Zoom | Center Framing",atmosfer:"Clean | Bold Caption Focus | Punchy",ai:"velocity: Medium, cutting_rate: Beat_1s, transition: Cut_On_Caption, audio: Trending_SFX",objective:"Pesan utama disampaikan lewat text overlay catchy yang sinkron dengan narasi.",emosi:"HOOKED BY WORDS - terpaku baca caption sampai habis",tone:"PUNCHY - kalimat pendek yang gampang jadi caption",alur:"Caption hook besar (2s) → poin per poin sinkron teks → CTA caption",visual:"center framing, bold caption, subtle zoom",narasi:"JELAS, beat-sync dengan teks",format:"Tiap poin = satu caption singkat",allowText:true}],
+  ["unpopular_opinion","🔥 Unpopular Opinion","Opini kontroversial yang menarik perhatian",{camera:"Talking Head Close | Direct Eye Contact",atmosfer:"Bold | Confident | Slightly Provocative",ai:"velocity: Medium, cutting_rate: Conversational_2s, transition: Hard_Cut, audio: Room_Tone",objective:"Buka dengan opini tidak biasa yang bikin penonton berhenti, lalu dukung dengan produk.",emosi:"INTRIGUE - 'eh kok gini' yang bikin nonton sampai habis",tone:"BERANI & PERCAYA DIRI - tegas tapi tetap faktual",alur:"Opini mengejutkan (2s) → alasan → bukti produk → ajakan coba",visual:"talking head, eye contact, confident",narasi:"TEGAS, percaya diri, faktual",format:"Pernyataan kontras lalu pembuktian"}],
+  ["hot_take","💃 Hot Take","Pendapat berani yang bikin orang engage",{camera:"Talking Head | Quick Push-in",atmosfer:"Energetic | Opinionated | Engaging",ai:"velocity: Fast, cutting_rate: Snappy_1s, transition: Hard_Cut, audio: Light_SFX",objective:"Lempar pendapat berani soal kategori produk untuk memancing komentar dan engagement.",emosi:"WANT TO REACT - pengen setuju/komentar",tone:"BERANI & ENERGIK - to the point",alur:"Hot take (2s) → argumen singkat → produk sebagai bukti → ajak komentar",visual:"talking head, push-in, energik",narasi:"ENERGIK, berani, to the point",format:"Klaim berani lalu argumen ringkas"}],
+  ["challenge_trend","🏆 Challenge/Trend","Ikut trend atau challenge dengan produk",{camera:"Dynamic Follow | Trend Format Framing",atmosfer:"Fun | Trendy | Playful",ai:"velocity: Fast, cutting_rate: Beat_Sync, transition: Trend_Transition, audio: Trending_Vibe",objective:"Adaptasi format challenge/trend yang sedang ramai dengan menyelipkan produk secara natural.",emosi:"FOMO FUN - ikut seru-seruan trend",tone:"FUN & PLAYFUL - ikut energi trend",alur:"Set up trend (2s) → eksekusi challenge dengan produk → reveal hasil",visual:"trend format, dynamic follow, playful",narasi:"FUN, playful, ikut beat",format:"Mengikuti struktur trend populer"}],
+  ["sound_on_trend","🔊 Sound On Trend","Pakai sound trending dengan produk",{camera:"Beat-Synced Cuts | Lip/Action Sync",atmosfer:"Rhythmic | Trendy | Catchy",ai:"velocity: Medium_Fast, cutting_rate: Beat_Sync, transition: On_Beat, audio: Voice_Only_No_Music",objective:"Aksi dan cut disinkronkan dengan ritme sound trending (tanpa menambahkan musik baru).",emosi:"RHYTHMIC SATISFACTION - gerak pas di beat bikin puas",tone:"RITMIS - mengikuti ketukan",alur:"Intro beat (2s) → aksi sinkron beat → reveal di drop → CTA",visual:"beat-synced cuts, action sync",narasi:"RITMIS, mengikuti ketukan",format:"Cut & aksi mengikuti irama"}],
+ ]],
+ ["💬 Review & Testimoni",[
+  ["honest_review","💬 Honest Review (UGC)","Review jujur tanpa sponsor, terasa autentik dan dipercaya",{camera:"Handheld | Natural Eye-level | Casual",atmosfer:"Authentic | Warm | Unpolished",ai:"velocity: Natural, cutting_rate: Conversational_2.5s, transition: Hard_Cut, audio: Natural_Room_Tone",objective:"Review jujur yang terasa seperti rekomendasi teman, bukan iklan.",emosi:"TRUST - percaya karena terasa tulus",tone:"JUJUR & SANTAI - ngobrol apa adanya",alur:"Konteks pakai produk (2s) → kesan jujur → poin plus → rekomendasi",visual:"handheld, natural light, casual",narasi:"SANTAI, jujur, hangat",format:"Pengalaman pribadi tanpa skrip kaku"}],
+  ["three_reasons","3️⃣ 3 Reasons","Tiga alasan kuat kenapa terus menggunakan produk",{camera:"Talking Head | Clean Cut per Poin",atmosfer:"Clear | Structured | Confident",ai:"velocity: Medium, cutting_rate: Section_Cut, transition: Hard_Cut, audio: Light_SFX",objective:"Jelaskan tiga alasan kuat memakai produk secara terstruktur dan meyakinkan.",emosi:"CONVINCED - merasa argumennya lengkap",tone:"JELAS & TERSTRUKTUR - per poin tegas",alur:"Hook (2s) → Alasan 1 → Alasan 2 → Alasan 3 → CTA",visual:"talking head, clean section cut",narasi:"JELAS, terstruktur",format:"Tiga poin alasan berurutan"}],
+  ["reaction","🤯 Reaction Style","Reaksi genuine saat mencoba produk",{camera:"Close-up Face | Reaction Catch",atmosfer:"Expressive | Genuine | Surprising",ai:"velocity: Medium, cutting_rate: Reaction_Beat, transition: Hard_Cut, audio: ASMR_Use_SFX",objective:"Tangkap reaksi spontan dan jujur saat pertama mencoba produk.",emosi:"AUTHENTIC SURPRISE - reaksi nyata bikin penasaran",tone:"SPONTAN & EKSPRESIF - reaksi natural",alur:"Sebelum coba (2s) → momen coba → reaksi spontan → kesimpulan",visual:"close-up wajah, reaction shot",narasi:"SPONTAN, ekspresif",format:"Build-up lalu reaksi asli"}],
+  ["rating","⭐ Rating Style","Format rating dengan penjelasan detail",{camera:"Talking Head + Product Insert",atmosfer:"Structured | Informative | Clean",ai:"velocity: Medium, cutting_rate: Section_Cut, transition: Hard_Cut, audio: Light_SFX",objective:"Beri rating tiap aspek produk dengan penjelasan detail yang meyakinkan.",emosi:"INFORMED - merasa dapat penilaian lengkap",tone:"INFORMATIF - tenang dan detail",alur:"Hook (2s) → rating aspek per aspek → skor akhir → CTA",visual:"talking head + insert produk",narasi:"INFORMATIF, jelas",format:"Penilaian per aspek + skor"}],
+  ["speed_review","🌀 Speed Review","Review super cepat dalam hitungan detik",{camera:"Quick Cuts | Fast Insert",atmosfer:"Fast | Snappy | Energetic",ai:"velocity: Ultra_Fast, cutting_rate: Staccato_0.5s, transition: Whip_Pan, audio: ASMR_Sharp_SFX",objective:"Sampaikan poin review penting secepat mungkin tanpa bertele-tele.",emosi:"QUICK SATISFACTION - dapat info padat dalam detik",tone:"CEPAT - padat tiap kata",alur:"Hook (1.5s) → poin cepat beruntun → verdict → CTA",visual:"quick cut, fast insert",narasi:"SANGAT CEPAT, padat",format:"Poin review beruntun super ringkas"}],
+  ["honest_cons","💛 Honest Cons","Jujur tentang kekurangan tapi tetap rekomen",{camera:"Talking Head | Honest Close",atmosfer:"Honest | Balanced | Trustworthy",ai:"velocity: Natural, cutting_rate: Conversational_2.5s, transition: Hard_Cut, audio: Room_Tone",objective:"Akui kekurangan produk secara jujur, lalu jelaskan kenapa tetap layak dibeli.",emosi:"DEEP TRUST - jujur soal minus bikin makin percaya",tone:"JUJUR & SEIMBANG - tidak melebih-lebihkan",alur:"Sebut minus (2s) → konteks → kenapa tetap worth → rekomendasi",visual:"talking head, honest framing",narasi:"JUJUR, seimbang, tenang",format:"Akui kekurangan lalu justifikasi"}],
+  ["faceless_review","🧕 Faceless Review","Review tanpa menunjukkan wajah",{camera:"Product POV | Hands Only | Insert Shots",atmosfer:"Clean | Product-focused | Calm",ai:"velocity: Medium, cutting_rate: Insert_Cut, transition: Soft_Cut, audio: ASMR_Detail",objective:"Review fokus ke produk dan tangan tanpa menampilkan wajah, voice-over menjelaskan.",emosi:"FOCUS ON PRODUCT - perhatian penuh ke produk",tone:"TENANG - narasi jelas tanpa wajah",alur:"Insert produk (2s) → demo tangan → detail manfaat → CTA",visual:"hands only, product insert, no face",narasi:"TENANG, deskriptif",format:"Voice-over over insert produk"}],
+  ["silent_review","🤫 Silent Review","Review tanpa suara, full text overlay",{camera:"Clean Insert | Product Close-up",atmosfer:"Quiet | Clean | Caption-driven",ai:"velocity: Medium, cutting_rate: Caption_Beat, transition: Soft_Cut, audio: ASMR_Natural_Only",objective:"Tanpa narasi suara; seluruh pesan lewat text overlay sinkron dengan visual produk.",emosi:"CALM CLARITY - tenang membaca sambil lihat produk",tone:"SENYAP - pesan via teks",alur:"Caption hook (2s) → demo + caption per poin → verdict caption",visual:"clean insert, full caption",narasi:"TANPA voice-over",format:"Full text overlay, no VO",allowText:true,silent:true}],
+  ["unfiltered_opinion","💯 Unfiltered Opinion","Opini tanpa filter yang raw dan jujur",{camera:"Raw Handheld | Direct Talking Head",atmosfer:"Raw | Unpolished | Bold",ai:"velocity: Natural, cutting_rate: Raw_Cut, transition: Hard_Cut, audio: Raw_Room_Tone",objective:"Opini blak-blakan dan raw soal produk, terasa sangat jujur dan tidak dipoles.",emosi:"RAW TRUST - jujur mentah bikin relate",tone:"BLAK-BLAKAN - apa adanya",alur:"Opini raw (2s) → alasan jujur → verdict → CTA",visual:"raw handheld, direct, unpolished",narasi:"BLAK-BLAKAN, raw",format:"Opini mentah tanpa poles"}],
+  ["weekly_favorites","💗 Weekly Favorites","Produk favorit minggu ini",{camera:"Cozy Handheld | Product Showcase",atmosfer:"Warm | Cozy | Personal",ai:"velocity: Natural, cutting_rate: Conversational_2s, transition: Soft_Cut, audio: ASMR_Detail",objective:"Posisikan produk sebagai favorit minggu ini dengan alasan personal yang hangat.",emosi:"WARM RECOMMENDATION - terasa tip dari teman",tone:"HANGAT & PERSONAL - santai",alur:"Intro favorit (2s) → kenapa suka → demo singkat → ajak coba",visual:"cozy handheld, showcase",narasi:"HANGAT, personal",format:"Highlight favorit + alasan"}],
+ ]],
+ ["📖 Storytelling",[
+  ["problem_relief","🎯 Problem → Relief","Hook dengan masalah, tunjukkan solusi produk yang mengubah segalanya",{camera:"Close-up Pain → Relief Reveal",atmosfer:"Tense to Relieving | Contrast",ai:"velocity: Medium, cutting_rate: Beat_1.5s, transition: Match_Cut, audio: ASMR_Relief_SFX",objective:"Mulai dari rasa frustrasi terhadap masalah, lalu reveal kelegaan setelah pakai produk.",emosi:"RELIEF - lega yang memuaskan setelah masalah hilang",tone:"EMPATIK ke LEGA - kontras emosi",alur:"Pain point (2s) → puncak frustrasi → produk → relief reveal → CTA",visual:"pain close-up, relief reveal, contrast",narasi:"EMPATIK lalu lega",format:"Frustrasi → solusi → kelegaan"}],
+  ["pov_style","👁️ POV Style","Gaya POV yang membuat viewer merasa menemukan sesuatu yang bekerja",{camera:"First-person POV | Eye-level",atmosfer:"Immersive | Discovery | Relatable",ai:"velocity: Natural, cutting_rate: Conversational_2s, transition: Hard_Cut, audio: Natural_Room_Tone",objective:"Sudut pandang penonton seolah menemukan sendiri produk yang benar-benar bekerja.",emosi:"DISCOVERY - 'akhirnya nemu yang work'",tone:"NATURAL - seolah penonton mengalami sendiri",alur:"POV momen relatable (2s) → nemu produk → coba → hasil",visual:"first-person POV, eye-level",narasi:"NATURAL, immersive",format:"POV penemuan solusi"}],
+  ["storytime","📖 Storytime","Cerita personal yang relatable dengan produk",{camera:"Cozy Talking Head | Casual",atmosfer:"Personal | Warm | Narrative",ai:"velocity: Natural, cutting_rate: Story_Beat, transition: Soft_Cut, audio: Room_Tone",objective:"Ceritakan kisah personal relatable yang berujung pada produk sebagai bagian cerita.",emosi:"RELATABILITY - 'ini gue banget'",tone:"BERCERITA - santai dan personal",alur:"Set up cerita (2-3s) → konflik → produk masuk natural → resolusi",visual:"cozy talking head, casual",narasi:"BERCERITA, personal",format:"Narasi cerita personal"}],
+  ["glow_up","💫 Glow Up Journey","Perjalanan transformasi dengan produk",{camera:"Timeline Cuts | Progress Inserts",atmosfer:"Inspiring | Progressive | Bright",ai:"velocity: Medium, cutting_rate: Timeline_Beat, transition: Match_Cut, audio: ASMR_Progress_SFX",objective:"Tunjukkan perjalanan transformasi dari titik awal sampai glow up berkat produk.",emosi:"INSPIRED - termotivasi ikut transformasi",tone:"INSPIRATIF - hangat dan memotivasi",alur:"Titik awal (2s) → proses bertahap → progress → glow up reveal",visual:"timeline cuts, progress insert",narasi:"INSPIRATIF, hangat",format:"Journey before → progress → after"}],
+  ["pov_customer","🧑 POV Customer","POV sebagai customer yang puas",{camera:"POV Customer | Reaction",atmosfer:"Satisfied | Genuine | Warm",ai:"velocity: Natural, cutting_rate: Conversational_2s, transition: Hard_Cut, audio: Room_Tone",objective:"Sudut pandang sebagai customer yang puas berbagi pengalaman setelah beli.",emosi:"SATISFACTION - puas yang relatable",tone:"PUAS & JUJUR - seperti customer asli",alur:"POV terima/coba produk (2s) → pengalaman pakai → kepuasan → rekomendasi",visual:"POV customer, satisfied reaction",narasi:"PUAS, jujur",format:"Pengalaman customer puas"}],
+  ["soft_sell","🤝 Soft Sell","Pendekatan lembut tanpa hard selling, sharing pengalaman",{camera:"Warm Talking Head | Soft Light",atmosfer:"Gentle | Warm | Sincere",ai:"velocity: Natural, cutting_rate: Conversational_2.5s, transition: Soft_Cut, audio: Room_Tone",objective:"Bagikan pengalaman dengan lembut tanpa kesan menjual, biarkan penonton tertarik sendiri.",emosi:"GENTLE TRUST - nyaman, tidak merasa dijuali",tone:"LEMBUT & TULUS - sharing bukan jualan",alur:"Sharing pengalaman (2s) → manfaat natural → ajakan halus",visual:"warm talking head, soft light",narasi:"LEMBUT, tulus",format:"Sharing pengalaman halus"}],
+ ]],
+ ["🎓 Demo & Tutorial",[
+  ["quick_demo","⚡ Quick Demo","Demo singkat dan padat yang langsung to the point",{camera:"Product Demo Close-up | Quick Insert",atmosfer:"Efficient | Clear | Snappy",ai:"velocity: Fast, cutting_rate: Snappy_1s, transition: Hard_Cut, audio: ASMR_Use_SFX",objective:"Demonstrasikan cara kerja produk secara cepat dan langsung ke inti.",emosi:"CLARITY - langsung paham cara kerjanya",tone:"PADAT & JELAS - to the point",alur:"Hook (1.5s) → demo langkah cepat → hasil → CTA",visual:"demo close-up, quick insert",narasi:"PADAT, jelas",format:"Demo cepat to the point"}],
+  ["tutorial_quick","📲 Tutorial Quick","Tutorial cepat cara menggunakan produk",{camera:"Step Inserts | Over-the-shoulder",atmosfer:"Instructional | Clean | Helpful",ai:"velocity: Medium, cutting_rate: Step_Cut, transition: Hard_Cut, audio: ASMR_Step_SFX",objective:"Tutorial ringkas langkah demi langkah cara memakai produk dengan benar.",emosi:"CAPABLE - merasa bisa langsung pakai",tone:"MEMBANTU - instruksional santai",alur:"Hook hasil (2s) → langkah 1-2-3 → hasil akhir → CTA",visual:"step insert, over-the-shoulder",narasi:"INSTRUKSIONAL, jelas",format:"Langkah berurutan"}],
+  ["before_after","✨ Before / After","Transformasi dramatis sebelum dan sesudah menggunakan produk",{camera:"Split Compare | Match Cut Reveal",atmosfer:"Dramatic Contrast | Bright | Punchy",ai:"velocity: Medium_Fast, cutting_rate: Punchy_1s, transition: Match_Cut_Transform, audio: ASMR_Whoosh",objective:"Tonjolkan kontras dramatis before-after sebagai puncak yang memukau.",emosi:"WOW TRANSFORMATION - kaget lihat perubahan",tone:"EKSPRESIF - prihatin lalu excited",alur:"Before (2s) → aplikasi → after reveal dramatis → CTA",visual:"split compare, match cut, snap reveal",narasi:"EKSPRESIF, kontras emosi",format:"Before vs after"}],
+  ["common_mistake","⚠️ Common Mistake","Kesalahan umum yang sering dilakukan dan cara lebih baik",{camera:"Wrong vs Right Inserts",atmosfer:"Corrective | Clear | Helpful",ai:"velocity: Medium, cutting_rate: Compare_Cut, transition: Hard_Cut, audio: Light_SFX",objective:"Tunjukkan kesalahan umum lalu cara yang benar memakai produk.",emosi:"AHA - 'oh selama ini salah'",tone:"MENGORESKAN - tegas tapi membantu",alur:"Kesalahan umum (2s) → kenapa salah → cara benar dengan produk → CTA",visual:"wrong vs right insert",narasi:"TEGAS, membantu",format:"Salah → benar"}],
+  ["myth_buster","🔬 Myth Buster","Membongkar mitos tentang produk/kategori",{camera:"Talking Head + Proof Insert",atmosfer:"Investigative | Confident | Clear",ai:"velocity: Medium, cutting_rate: Reveal_Cut, transition: Hard_Cut, audio: Light_SFX",objective:"Bongkar mitos populer di kategori produk dan tunjukkan fakta sebenarnya.",emosi:"ENLIGHTENED - kaget fakta sebenarnya",tone:"INVESTIGATIF - percaya diri dan faktual",alur:"Mitos (2s) → fakta → bukti produk → kesimpulan",visual:"talking head + proof insert",narasi:"FAKTUAL, percaya diri",format:"Mitos vs fakta"}],
+  ["list_format","📋 List Format","Format list yang mudah dicerna (5 alasan, 3 tips, dll)",{camera:"Section Cuts per Item",atmosfer:"Structured | Snappy | Clear",ai:"velocity: Medium_Fast, cutting_rate: Item_Cut, transition: Hard_Cut, audio: Light_SFX",objective:"Sajikan poin dalam format list bernomor yang ringkas dan mudah dicerna.",emosi:"EASY DIGEST - gampang diikuti",tone:"RINGKAS - per item tegas",alur:"Hook list (2s) → item 1..n cepat → ringkasan → CTA",visual:"section cut per item",narasi:"RINGKAS, berurutan",format:"List bernomor"}],
+ ]],
+ ["⚖️ Comparison",[
+  ["comparison","⚖️ Comparison","Perbandingan dua opsi, tunjukkan mana yang lebih unggul",{camera:"Side-by-side | A vs B Inserts",atmosfer:"Analytical | Clear | Fair",ai:"velocity: Medium, cutting_rate: Compare_Cut, transition: Split_Cut, audio: Light_SFX",objective:"Bandingkan dua opsi secara adil lalu tunjukkan kenapa produk lebih unggul.",emosi:"CONVINCED - jelas mana yang lebih baik",tone:"ANALITIS - tenang dan objektif",alur:"Hook (2s) → opsi A vs B per aspek → pemenang → CTA",visual:"side-by-side, A vs B",narasi:"ANALITIS, jelas",format:"A vs B per aspek"}],
+  ["expectation_reality","🆚 Expectation vs Reality","Ekspektasi vs realita yang mengejutkan positif",{camera:"Expectation Insert → Reality Reveal",atmosfer:"Playful | Surprising | Bright",ai:"velocity: Medium, cutting_rate: Reveal_Cut, transition: Match_Cut, audio: ASMR_Whoosh",objective:"Bandingkan ekspektasi vs realita produk dengan kejutan positif.",emosi:"PLEASANT SURPRISE - ternyata lebih bagus dari dikira",tone:"PLAYFUL - ringan dan mengejutkan",alur:"Ekspektasi (2s) → realita reveal → kejutan positif → CTA",visual:"expectation vs reality reveal",narasi:"PLAYFUL, mengejutkan",format:"Ekspektasi vs realita"}],
+  ["this_or_that","🤔 This or That","Perbandingan pilihan dengan produk sebagai winner",{camera:"Quick A/B Cuts | Pick Reveal",atmosfer:"Snappy | Fun | Decisive",ai:"velocity: Fast, cutting_rate: Snappy_1s, transition: Hard_Cut, audio: Light_SFX",objective:"Format pilihan ini-atau-itu yang berujung produk sebagai pemenang.",emosi:"DECISIVENESS - mantap memilih produk",tone:"TEGAS & FUN - cepat memilih",alur:"Pilihan (2s) → adu cepat → produk menang → CTA",visual:"A/B quick cut, pick reveal",narasi:"TEGAS, fun",format:"This or that lalu winner"}],
+  ["price_breakdown","💰 Price Breakdown","Breakdown harga yang worth it",{camera:"Value Inserts | Number Focus",atmosfer:"Practical | Clear | Reassuring",ai:"velocity: Medium, cutting_rate: Section_Cut, transition: Hard_Cut, audio: Light_SFX",objective:"Pecah nilai produk per harga untuk meyakinkan bahwa worth dibeli.",emosi:"VALUE CONFIDENCE - yakin harganya sepadan",tone:"PRAKTIS - jujur soal nilai",alur:"Hook harga (2s) → breakdown value → kesimpulan worth → CTA",visual:"value insert, number focus",narasi:"PRAKTIS, meyakinkan",format:"Breakdown value vs harga"}],
+ ]],
+ ["🎧 ASMR & Aesthetic",[
+  ["asmr_product","🎧 ASMR Product","Suara satisfying dari produk yang menenangkan",{camera:"Macro Close-up | Steady",atmosfer:"Calm | Soft | Tactile",ai:"velocity: Slow, cutting_rate: Long_Take_3s, transition: Soft_Dissolve, audio: ASMR_Tactile_Detail",objective:"Sorot suara dan tekstur satisfying dari produk yang menenangkan.",emosi:"SATISFYING CALM - rileks ingin merasakan sendiri",tone:"LEMBUT & INTIM - dekat ke mic",alur:"Macro detail (2s) → suara satisfying → detail produk → CTA halus",visual:"macro, tactile, steady",narasi:"PELAN, lembut, intim",format:"Fokus sensasi ASMR produk"}],
+  ["satisfying_process","😌 Satisfying Process","Proses penggunaan yang satisfying",{camera:"Macro Process | Smooth Push-in",atmosfer:"Smooth | Soothing | Clean",ai:"velocity: Slow, cutting_rate: Long_Take_3s, transition: Soft_Cut, audio: ASMR_Process_SFX",objective:"Tampilkan proses penggunaan yang mulus dan memuaskan dari awal sampai akhir.",emosi:"PROCESS SATISFACTION - puas lihat prosesnya",tone:"TENANG - menemani proses",alur:"Mulai proses (2s) → tahap satisfying → hasil mulus → CTA",visual:"macro process, smooth push-in",narasi:"TENANG, mengalir",format:"Proses dari awal ke hasil"}],
+  ["whisper_method","🤫 Whisper Method","Berbisik seperti sharing rahasia",{camera:"Intimate Close-up | Soft Focus",atmosfer:"Intimate | Secretive | Soft",ai:"velocity: Slow, cutting_rate: Long_Take_3s, transition: Soft_Dissolve, audio: ASMR_Whisper",objective:"Sampaikan pesan dengan bisikan intim seolah berbagi rahasia ke penonton.",emosi:"INTIMATE TRUST - merasa diberi rahasia spesial",tone:"BERBISIK - intim dan pelan",alur:"Bisik hook (2s) → 'rahasia' produk → manfaat → ajakan halus",visual:"intimate close-up, soft focus",narasi:"BERBISIK, intim",format:"Sharing rahasia berbisik"}],
+  ["zoom_reveal","🔍 Zoom Reveal","Zoom in dramatis untuk reveal produk",{camera:"Dramatic Zoom-in | Focus Pull",atmosfer:"Dramatic | Focused | Punchy",ai:"velocity: Medium, cutting_rate: Zoom_Beat, transition: Zoom_Punch, audio: ASMR_Whoosh",objective:"Pakai zoom dramatis sebagai mekanik utama untuk reveal produk.",emosi:"REVEAL THRILL - sensasi reveal yang memuaskan",tone:"DRAMATIS - membangun ke reveal",alur:"Build-up (2s) → zoom dramatis → produk reveal → CTA",visual:"dramatic zoom, focus pull",narasi:"DRAMATIS, membangun",format:"Zoom menuju reveal"}],
+  ["transition_magic","✨ Transition Magic","Transisi kreatif yang eye-catching",{camera:"Creative Transitions | Match Action",atmosfer:"Slick | Magical | Eye-catching",ai:"velocity: Medium_Fast, cutting_rate: Transition_Beat, transition: Creative_Match, audio: ASMR_Whoosh",objective:"Andalkan transisi kreatif yang mulus sebagai daya tarik visual utama.",emosi:"VISUAL DELIGHT - takjub dengan transisinya",tone:"SLICK - percaya diri dan seru",alur:"Hook (2s) → rangkaian transisi kreatif → reveal produk → CTA",visual:"creative transitions, match action",narasi:"SLICK, seru",format:"Rangkaian transisi mulus"}],
+ ]],
+ ["📅 Lifestyle & Routine",[
+  ["grwm","💄 GRWM Style","Get Ready With Me sambil cerita tentang produk",{camera:"Mirror/Selfie Angle | Casual",atmosfer:"Casual | Relatable | Warm",ai:"velocity: Natural, cutting_rate: Conversational_2.5s, transition: Soft_Cut, audio: Room_Tone",objective:"Get Ready With Me sambil cerita santai dan menyelipkan produk secara natural.",emosi:"COMPANIONSHIP - seperti nemenin siap-siap",tone:"SANTAI & NGOBROL - akrab",alur:"Mulai GRWM (2s) → cerita + pakai produk → hasil siap → CTA",visual:"mirror/selfie angle, casual",narasi:"SANTAI, ngobrol",format:"GRWM + sharing produk"}],
+  ["day_in_life","📅 Day in My Life","Produk terintegrasi dalam aktivitas sehari-hari",{camera:"Vlog Cuts | Handheld Follow",atmosfer:"Aesthetic | Relatable | Warm",ai:"velocity: Medium, cutting_rate: Vlog_Beat, transition: Soft_Cut, audio: Room_Tone",objective:"Tampilkan produk menyatu natural dalam rutinitas sehari-hari.",emosi:"ASPIRATIONAL RELATABLE - pengen hidup serapi itu",tone:"SANTAI VLOG - hangat",alur:"Mulai hari (2s) → momen pakai produk → aktivitas → tutup hari",visual:"vlog cuts, handheld follow",narasi:"SANTAI, vlog",format:"Day in life integrasi produk"}],
+  ["mini_vlog","🎞️ Mini Vlog","Vlog singkat dengan produk sebagai bagian cerita",{camera:"Cinematic Vlog Cuts",atmosfer:"Aesthetic | Cozy | Cinematic",ai:"velocity: Medium, cutting_rate: Vlog_Beat, transition: Soft_Cut, audio: ASMR_Ambient",objective:"Vlog singkat estetik di mana produk jadi bagian alami dari cerita.",emosi:"COZY AESTHETIC - nyaman dan estetik",tone:"TENANG ESTETIK - bercerita santai",alur:"Intro vlog (2s) → momen dengan produk → highlight → tutup",visual:"cinematic vlog cuts, cozy",narasi:"TENANG, estetik",format:"Mini vlog + produk"}],
+  ["morning_routine","🌅 Morning Routine","Produk dalam morning routine aesthetic",{camera:"Soft Morning Light | Macro Inserts",atmosfer:"Fresh | Bright | Calm",ai:"velocity: Slow, cutting_rate: Routine_Beat, transition: Soft_Dissolve, audio: ASMR_Morning",objective:"Sisipkan produk dalam rutinitas pagi yang estetik dan menyegarkan.",emosi:"FRESH CALM - segar memulai hari",tone:"TENANG SEGAR - lembut",alur:"Bangun (2s) → langkah pagi + produk → siap → CTA halus",visual:"soft morning light, macro insert",narasi:"LEMBUT, segar",format:"Morning routine aesthetic"}],
+  ["night_routine","🌙 Night Routine","Produk dalam night routine yang calming",{camera:"Warm Dim Light | Macro Inserts",atmosfer:"Cozy | Dim | Soothing",ai:"velocity: Slow, cutting_rate: Routine_Beat, transition: Soft_Dissolve, audio: ASMR_Night",objective:"Sisipkan produk dalam rutinitas malam yang menenangkan sebelum tidur.",emosi:"CALMING COMFORT - rileks sebelum tidur",tone:"PELAN & MENENANGKAN - lembut",alur:"Mulai malam (2s) → langkah + produk → rileks → CTA halus",visual:"warm dim light, macro insert",narasi:"PELAN, menenangkan",format:"Night routine calming"}],
+ ]],
+ ["🎭 Creative Format",[
+  ["duet_response","🪄 Duet/Response","Format merespon pertanyaan atau komentar",{camera:"Talking Head | Response Framing",atmosfer:"Conversational | Direct | Engaging",ai:"velocity: Medium, cutting_rate: Conversational_2s, transition: Hard_Cut, audio: Room_Tone",objective:"Tanggapi pertanyaan/komentar seolah duet, lalu arahkan ke produk.",emosi:"ENGAGED - merasa dijawab langsung",tone:"NGOBROL - responsif",alur:"Tampilkan pertanyaan (2s) → jawab → bukti produk → CTA",visual:"talking head, response framing",narasi:"RESPONSIF, ngobrol",format:"Respon pertanyaan/komentar"}],
+  ["stitched_comment","💬 Stitched Comment","Menjawab komentar atau pertanyaan viral",{camera:"Comment Insert → Talking Head",atmosfer:"Reactive | Direct | Engaging",ai:"velocity: Medium, cutting_rate: Conversational_2s, transition: Hard_Cut, audio: Room_Tone",objective:"Jawab komentar/pertanyaan viral lalu hubungkan ke solusi produk.",emosi:"CURIOSITY RESOLVED - rasa penasaran terjawab",tone:"LANGSUNG - menjawab to the point",alur:"Komentar viral (2s) → jawaban → produk → CTA",visual:"comment insert + talking head",narasi:"LANGSUNG, jelas",format:"Stitch komentar viral"}],
+  ["fake_interview","🎙️ Fake Interview","Format interview dengan diri sendiri",{camera:"Two-angle Interview Cuts",atmosfer:"Playful | Conversational | Fun",ai:"velocity: Medium, cutting_rate: QA_Cut, transition: Hard_Cut, audio: Room_Tone",objective:"Format wawancara diri sendiri (tanya-jawab) untuk membahas produk dengan seru.",emosi:"FUN ENGAGEMENT - terhibur sambil paham",tone:"PLAYFUL - tanya-jawab seru",alur:"Pertanyaan (2s) → jawaban + produk → pertanyaan lanjut → CTA",visual:"two-angle interview cuts",narasi:"PLAYFUL, tanya-jawab",format:"Self interview Q&A"}],
+  ["green_screen","🟢 Green Screen","Pakai green screen dengan gambar/video pendukung",{camera:"Green Screen | Pointing to Visuals",atmosfer:"Explanatory | Dynamic | Clear",ai:"velocity: Medium, cutting_rate: Point_Cut, transition: Hard_Cut, audio: Room_Tone",objective:"Berdiri di depan visual pendukung (green screen) untuk menjelaskan produk.",emosi:"INFORMED - jelas karena ada visual pendukung",tone:"MENJELASKAN - antusias",alur:"Hook + visual (2s) → tunjuk poin di belakang → bukti produk → CTA",visual:"green screen, point to visuals",narasi:"MENJELASKAN, antusias",format:"Talking head + visual belakang"}],
+  ["point_of_sale","🎬 Point of Sale","Menunjukkan di mana bisa beli produk",{camera:"Showcase Insert | CTA Focus",atmosfer:"Clear | Action-driven | Bright",ai:"velocity: Medium_Fast, cutting_rate: Snappy_1s, transition: Hard_Cut, audio: Light_SFX",objective:"Arahkan penonton ke tempat membeli produk dengan jelas dan meyakinkan.",emosi:"READY TO BUY - tahu persis di mana beli",tone:"JELAS & MENGAJAK - action-driven",alur:"Hook produk (2s) → manfaat singkat → tunjuk cara beli → CTA kuat",visual:"showcase insert, CTA focus",narasi:"JELAS, mengajak",format:"Arahkan ke point of sale"}],
+ ]],
+ ["🛍️ Unboxing & Belanjaan",[
+  ["unboxing_belanjaan","🛍️ Unboxing Belanjaan","Unboxing belanjaan dengan reaksi genuine",{camera:"Top-down + Reaction Cuts",atmosfer:"Excited | Genuine | Warm",ai:"velocity: Medium, cutting_rate: Unbox_Beat, transition: Hard_Cut, audio: ASMR_Unbox_SFX",objective:"Unboxing belanjaan dengan reaksi spontan saat membuka tiap item.",emosi:"EXCITEMENT - ikut excited buka paket",tone:"ANTUSIAS - reaksi natural",alur:"Paket datang (2s) → buka item → reaksi → highlight produk → CTA",visual:"top-down + reaction",narasi:"ANTUSIAS, spontan",format:"Unboxing + reaksi"}],
+  ["aesthetic_unboxing","🎁 Aesthetic Unboxing","Unboxing dengan vibes aesthetic",{camera:"Macro Top-down | Soft Light",atmosfer:"Aesthetic | Calm | Premium",ai:"velocity: Slow, cutting_rate: Long_Take_3s, transition: Soft_Dissolve, audio: ASMR_Unbox_Detail",objective:"Unboxing estetik dengan pencahayaan lembut dan detail satisfying.",emosi:"AESTHETIC SATISFACTION - puas lihat yang rapi & cantik",tone:"TENANG ESTETIK - lembut",alur:"Kemasan estetik (2s) → buka pelan → detail produk → CTA halus",visual:"macro top-down, soft light",narasi:"TENANG, estetik",format:"Unboxing aesthetic"}],
+  ["pack_order","📦 Pack an Order","ASMR packing order yang satisfying",{camera:"Macro Packing | Steady Top-down",atmosfer:"Satisfying | Clean | Tactile",ai:"velocity: Slow, cutting_rate: Long_Take_3s, transition: Soft_Cut, audio: ASMR_Packing",objective:"Proses packing order yang rapi dan satisfying ala behind-the-scenes seller.",emosi:"PACKING SATISFACTION - puas lihat proses rapi",tone:"TENANG - menemani proses packing",alur:"Mulai packing (2s) → bungkus rapi satisfying → segel → CTA",visual:"macro packing, steady top-down",narasi:"TENANG, mengalir",format:"ASMR packing order"}],
+ ]],
+];
+
+const STYLES={};
+const sel=document.getElementById('style');
+CATS.forEach(([cat,items])=>{
+  const og=document.createElement('optgroup'); og.label=cat;
+  items.forEach(([id,name,desc,data])=>{
+    STYLES[id]={name,desc,...data};
+    const o=document.createElement('option'); o.value=id; o.textContent=name; og.appendChild(o);
+  });
+  sel.appendChild(og);
+});
+
+const PLATFORM_META={
+  generic:{label:'🌐 Generic / Universal',desc:'Format universal, cocok untuk semua platform AI video.'},
+  grok:{label:'🤖 Grok (xAI Aurora)',desc:'Natural prose vivid. Grok merespons deskripsi adegan mengalir, konkret, dan sensorik.'},
+  veo:{label:'🎬 Veo (Google DeepMind)',desc:'Cinematic scene-based. Veo menyukai instruksi kamera eksplisit dan bahasa sinematografi.'},
+  seedance:{label:'🌱 Seedance (ByteDance)',desc:'Motion-first + karakter detail. Seedance butuh deskripsi gesture & gerakan yang spesifik.'},
+  happyhorse:{label:'🐴 Happy Horse',desc:'Storyboard per-shot. Happy Horse merespons brief shot-by-shot yang ringkas dan terarah.'},
+  kling:{label:'🎯 Kling AI',desc:'Parameter-driven. Kling merespons baik dengan tag kamera, motion intensity, dan deskripsi karakter terstruktur.'},
+  runway:{label:'✈️ Runway ML (Gen-3)',desc:'Camera motion language. Runway menyukai instruksi kamera yang sangat eksplisit dan descriptive scene prose.'},
+  pika:{label:'💥 Pika Labs',desc:'Singkat & punch. Pika bekerja baik dengan prompt pendek, jelas, dan parameter motion yang spesifik.'},
+  luma:{label:'🌙 Luma Dream Machine',desc:'Cinematic naturalistic. Luma merespons deskripsi sinematik yang kaya detail tekstur dan cahaya.'},
+  hailuo:{label:'🌊 Hailuo / MiniMax',desc:'Character-motion first. Hailuo butuh deskripsi karakter + motion yang sangat detail dan urutan adegan.'},
+  vidu:{label:'🎮 Vidu',desc:'Tag-based structured. Vidu merespons prompt dengan tag terstruktur dan instruksi motion per segmen.'},
+  sora2:{label:'🔮 Sora 2 (OpenAI)',desc:'Rich natural language. Sora 2 menangani prompt panjang dan kompleks dengan deskripsi sensorik yang sangat detail.'},
+};
+
+const ids=['platform','style','brand','produk','masalah','manfaat','campaign','durasi','cta','brief','customChar'];
+function v(id){return document.getElementById(id).value.trim()}
+function fb(id,def){return v(id)||def}
+
+function getVars(){
+  const s=STYLES[v('style')]||STYLES.douyin;
+  const gender=document.querySelector('input[name="gender"]:checked')?.value||'wanita';
+  const estetika=[...document.querySelectorAll('input[name="estetika"]:checked')].map(e=>e.value);
+  const kondisi=document.querySelector('input[name="kondisi"]:checked')?.value||'Alami';
+  const customChar=v('customChar');
+  const isDuo=gender==='duo';
+  const filmSelf=isDuo?'themselves':gender==='pria'?'himself':'herself';
+  const pronoun=isDuo?'wanita dan pria':gender==='uniseks'?'model':gender;
+  const estetikaStr=estetika.length?estetika.join(', '):'Cantik, Anggun';
+  const modelDesc=customChar||`${pronoun}, ${estetikaStr}, ${kondisi}`;
+  const dur=fb('durasi','10');
+  const brand=fb('brand','[Brand]');
+  const produk=fb('produk','[Produk]');
+  const masalah=fb('masalah','[Masalah]');
+  const manfaat=fb('manfaat','[Manfaat]');
+  const campaign=fb('campaign','[Campaign]');
+  const cta=fb('cta','Beli sekarang sebelum kehabisan!');
+  const brief=v('brief');
+  const noText=!s.allowText;
+  const isSilent=!!s.silent;
+  return {s,pronoun,filmSelf,modelDesc,dur,brand,produk,masalah,manfaat,campaign,cta,brief,noText,isSilent};
+}
+
+function fmtGeneric(x){
+  const {s,filmSelf,modelDesc,dur,brand,produk,masalah,manfaat,campaign,cta,brief,isSilent,noText}=x;
+  const critical=noText?`⚠️ CRITICAL: Video WAJIB TANPA TEKS/ELEMEN di layar! Clean visual only! NO TEXT OVERLAYS!`
+    :`⚠️ CRITICAL: Gunakan TEXT OVERLAY catchy sinkron dengan ${isSilent?'visual':'narasi/beat'}.`;
+  const voiceLine=isSilent?`Audio: TANPA voice-over. Pesan via TEXT OVERLAY (Bahasa Indonesia). Natural sound/ASMR saja, TANPA musik.`
+    :`BAHASA INDONESIA. Semua voice-over/narasi WAJIB dalam Bahasa Indonesia.`;
+  const sceneLine=isSilent?`[TEXT ON SCREEN] Full text overlay pengganti narasi. TANPA voice-over, TANPA musik.`
+    :(noText?`[CLEAN SCENE] Video TANPA teks/caption/emoji. Clean visual only, semua pesan via voice-over.`
+    :`[TEXT ON SCREEN] Text overlay clean & terbaca untuk poin penting, sinkron narasi. TANPA musik.`);
+  const briefBlock=brief?`\n[BRIEF REQUEST]\n${brief}\n`:'';
+  return `${voiceLine}
+${critical}
+Buat video iklan gaya TikTok UGC dengan model ${modelDesc}.
+
+[VIDEO SPECS]
+Durasi: ${dur} detik | Aspect Ratio: 9:16
+
+[CINEMATOGRAPHY]
+Teknik Kamera: ${s.camera}
+Atmosfer: ${s.atmosfer}
+AI Logic: ${s.ai}
+
+[STYLE OBJECTIVE]
+Style: "${s.name}" - ${s.objective}
+Tujuan Emosional: ${s.emosi}
+
+[STRUKTUR VIDEO]
+Format: ${s.format}
+HOOK (0-3s): Masalah ${masalah}? ${produk} jadi solusinya! Visual hook 1.5-2 detik pertama.
+USP (3-7s): ${produk} memberikan ${manfaat} — keunggulan yang tidak bisa kamu dapat dari produk lain.
+CTA (7-${dur}s): ${cta} | Penawaran: ${campaign}
+
+[CREATIVE DIRECTION]
+Tone: ${s.tone} | Alur: ${s.alur}
+Visual: ${s.visual} | Model: ${modelDesc}
+
+[STYLE DIRECTION]
+Natural influencer filming ${filmSelf} — iphone style, organic, imperfect, tidak terlihat profesional.
+${isSilent?'':'Talking to camera: '+modelDesc+'. '}Natural hand gestures. Hindari tangan menutupi kamera.
+
+${sceneLine}
+Do NOT add any background music. ${isSilent?'':'Audio hanya voice-over'} tanpa music tracks.
+${briefBlock}
+[PRODUCT CONTEXT]
+Brand: ${brand} | Produk: ${produk} | Campaign: ${campaign}
+
+[VOICE & QUALITY]
+Narasi: ${s.narasi} | Quality: Smooth, natural, tanpa distorsi. Timing: kalimat UTUH, jeda 2-3s setelah CTA.`;
+}
+
+function fmtGrok(x){
+  const {s,modelDesc,dur,brand,produk,masalah,manfaat,campaign,cta,brief,noText}=x;
+  const briefLine=brief?`\nDirector's note: ${brief}`:'';
+  const textNote=noText?'No text or captions on screen.':'Include bold on-screen captions synced to speech.';
+  return `A ${dur}-second vertical (9:16) TikTok-style UGC ad video for ${brand}'s product "${produk}".
+
+SUBJECT: A ${modelDesc} filmed in an authentic, unpolished iPhone-style UGC format. She speaks directly to camera with natural energy.
+
+OPENING (0–2s): Extreme close-up on the problem — ${masalah}. Visually striking, immediate, impossible to scroll past. Style: ${s.name}.
+
+MIDDLE (2–7s): She demonstrates "${produk}" solving ${masalah}. The benefit is clear: ${manfaat}. Camera moves: ${s.camera}. Atmosphere: ${s.atmosfer}. Tone: ${s.tone}.
+
+CLOSING (7–${dur}s): Confident, urgent call-to-action — "${cta}". Campaign: ${campaign}.
+
+VISUAL STYLE: ${s.visual}. ${s.atmosfer}. The video feels raw and real — handheld imperfections welcome. ${textNote} No background music, voice-over only in Bahasa Indonesia.${briefLine}`;
+}
+
+function fmtVeo(x){
+  const {s,modelDesc,dur,brand,produk,masalah,manfaat,campaign,cta,brief,noText}=x;
+  const briefLine=brief?`\n\nDIRECTOR'S BRIEF:\n${brief}`:'';
+  const textNote=noText?'No text overlays or captions.':'On-screen captions: bold, clean, synced to narration.';
+  return `[PLATFORM: Veo] Vertical 9:16, ${dur}s, UGC ad format.
+
+[SCENE 1 — HOOK, 0–2s]
+Camera: Extreme close-up, ${s.camera.split('|')[0].trim()}. Subject: the problem — ${masalah}. Lighting: ${s.atmosfer.split('|')[0].trim()}. Motion: snap zoom or whip pan into frame. No dialogue — pure visual impact.
+
+[SCENE 2 — PRODUCT, 2–7s]
+Camera: ${s.camera}. A ${modelDesc} appears, filmed handheld in natural light. She introduces "${produk}" from ${brand}. Demonstrates the key benefit: ${manfaat}. Editing rhythm: ${s.ai.split(',')[0].trim()}. Atmosphere: ${s.atmosfer}.
+
+[SCENE 3 — CTA, 7–${dur}s]
+Camera: Medium close-up, direct eye contact. Tone: urgent, confident. Narration: "${cta}". Campaign offer: ${campaign}. End frame holds for 2 seconds.
+
+[TECHNICAL]
+Style: ${s.name} — ${s.objective}
+${textNote}
+Audio: Bahasa Indonesia voice-over only. No background music. Natural room tone.
+Quality: Cinematic, smooth, no motion blur artifacts.${briefLine}`;
+}
+
+function fmtSeedance(x){
+  const {s,modelDesc,dur,brand,produk,masalah,manfaat,campaign,cta,brief,noText}=x;
+  const briefLine=brief?`\n특별 지시 / Special Instruction: ${brief}`:'';
+  const textNote=noText?'Screen text: NONE.':'Screen text: Bold captions synced to narration, clean font.';
+  return `[Seedance Prompt — ${dur}s Vertical 9:16 UGC Ad]
+
+CHARACTER:
+- Subject: ${modelDesc}
+- Expression: natural, expressive, authentic
+- Clothing: casual everyday style, no heavy styling
+- Filming style: self-recorded iPhone, slight handheld shake, imperfect framing
+
+MOTION & CAMERA:
+- Shot type: ${s.camera}
+- Movement: ${s.ai.includes('Ultra_Fast')?'ultra-fast cuts 0.5s, whip pan transitions':s.ai.includes('Slow')?'slow deliberate push-in, smooth tracking':'medium paced cuts, natural reframe'}
+- Atmosphere: ${s.atmosfer}
+
+SCENE BREAKDOWN:
+① HOOK [0–2s]: Extreme close-up on problem — ${masalah}. Fast zoom or whip cut. Character reacts with recognition/frustration. Energy: ${s.tone.split('-')[0].trim()}.
+② PRODUCT [2–7s]: Character introduces "${produk}" by ${brand}. Demonstrates benefit: ${manfaat}. Gesture: holds product naturally, shows result. Camera: ${s.camera}.
+③ CTA [7–${dur}s]: Character looks directly into camera. Delivers: "${cta}". Offer: ${campaign}. Slight lean forward for urgency.
+
+STYLE: ${s.name} — ${s.objective}
+${textNote}
+AUDIO: Bahasa Indonesia voice-over only. No music. Natural ambient allowed.
+NARRATION PACE: ${s.narasi}.${briefLine}`;
+}
+
+function fmtHappyhorse(x){
+  const {s,modelDesc,dur,brand,produk,masalah,manfaat,campaign,cta,brief,noText}=x;
+  const briefLine=brief?`\n[SPECIAL NOTES]\n${brief}`:'';
+  const textNote=noText?'[TEXT] None — clean visual only.':'[TEXT] On-screen captions synced to VO, clean minimal font.';
+  const shotDur=Math.round(dur/3);
+  return `[Happy Horse — UGC Ad Storyboard]
+Format: Vertical 9:16 | Duration: ${dur}s | Style: ${s.name}
+
+--- SHOT 1 [0–${shotDur}s] HOOK ---
+Type: ${s.camera.split('|')[0].trim()}
+Action: Open on ${masalah} — close-up, immediate, shocking or relatable. No intro. Pure problem.
+Atmosphere: ${s.atmosfer.split('|')[0].trim()}
+VO: Hook line about ${masalah} — short, punchy.
+
+--- SHOT 2 [${shotDur}–${shotDur*2}s] DEMO ---
+Type: ${s.camera}
+Subject: ${modelDesc} demonstrates "${produk}" by ${brand}.
+Action: ${s.alur}
+Result shown: ${manfaat}
+VO: Explain benefit — ${s.narasi} tone.
+
+--- SHOT 3 [${shotDur*2}–${dur}s] CTA ---
+Type: Medium close-up, direct eye contact
+Action: Deliver CTA confidently — "${cta}"
+Offer: ${campaign}
+Energy: Urgent, warm, conversational.
+
+[STYLE NOTE] ${s.objective} Emotional goal: ${s.emosi}.
+[AUDIO] Bahasa Indonesia VO only. No music. Voice pace: ${s.narasi}.
+${textNote}${briefLine}`;
+}
+
+function fmtKling(x){
+  const {s,modelDesc,dur,brand,produk,masalah,manfaat,campaign,cta,brief,noText}=x;
+  const briefLine=brief?`\n[SPECIAL INSTRUCTION] ${brief}`:'';
+  const textTag=noText?'text_overlay: none':'text_overlay: catchy_captions_synced';
+  return `[Kling AI — UGC Ad Prompt]
+duration: ${dur}s | ratio: 9:16 | style: ugc_ad
+
+[subject]
+${modelDesc}. Natural look, no heavy makeup. Casual everyday outfit. Filming self on iPhone — slight handheld shake, authentic framing.
+
+[scene_structure]
+segment_1 [0–2s]:
+  shot: extreme_close_up
+  action: Visual hook on problem — ${masalah}. Fast zoom or whip cut. Immediate impact.
+  camera: ${s.camera.split('|')[0].trim()}
+  motion_intensity: high
+
+segment_2 [2–7s]:
+  shot: ${s.camera}
+  action: Introduces "${produk}" by ${brand}. Demonstrates benefit: ${manfaat}. Style: ${s.name}.
+  atmosphere: ${s.atmosfer}
+  motion: ${s.ai.split(',')[0].trim()}
+
+segment_3 [7–${dur}s]:
+  shot: medium_close_up, direct_eye_contact
+  action: Delivers CTA — "${cta}". Offer: ${campaign}. Urgency expression.
+  motion_intensity: medium
+
+[style_tags] ${s.visual} | ugc | authentic | ${s.atmosfer.split('|')[0].trim().toLowerCase()}
+[audio] bahasa_indonesia_voiceover_only | no_music | natural_ambient
+[${textTag}]${briefLine}`;
+}
+
+function fmtRunway(x){
+  const {s,modelDesc,dur,brand,produk,masalah,manfaat,campaign,cta,brief,noText}=x;
+  const briefLine=brief?`\n\nDirector note: ${brief}`:'';
+  const textNote=noText?'No text or captions on screen.':'Bold on-screen captions synced to narration.';
+  return `Vertical 9:16 UGC ad video, ${dur} seconds. ${s.name} style.
+
+A ${modelDesc} films herself casually on a smartphone. The video opens with the camera slowly pushing in on ${masalah} — an extreme close-up, raw and immediate. The editing is ${s.ai.includes('Ultra')?'ultra-fast, staccato cuts every 0.5 seconds':s.ai.includes('Slow')?'slow and deliberate, smooth push-ins':'rhythmic, medium-paced cuts'}.
+
+Camera moves: ${s.camera}. The subject demonstrates "${produk}" by ${brand}, showing clearly how it delivers ${manfaat}. Atmosphere: ${s.atmosfer}. Emotional tone: ${s.emosi}.
+
+The video ends with the subject looking directly into the lens, confidently saying "${cta}" — campaign: ${campaign}. She leans slightly forward to create intimacy and urgency.
+
+${textNote} No background music. Voice-over in Bahasa Indonesia only. Handheld imperfections welcome — this should feel like real UGC, not a polished commercial.${briefLine}`;
+}
+
+function fmtPika(x){
+  const {s,modelDesc,dur,brand,produk,masalah,manfaat,campaign,cta,brief,noText}=x;
+  const briefLine=brief?` ${brief}`:'';
+  const textNote=noText?'no text overlays':'bold captions synced to speech';
+  const motionTag=s.ai.includes('Ultra')?'high':'low';
+  return `${modelDesc}, UGC ad, ${s.name} style, 9:16 vertical, ${dur}s.
+
+Hook: extreme close-up of ${masalah}, whip cut, immediate shock. Mid: demonstrates "${produk}" by ${brand}, shows ${manfaat}, ${s.camera}, ${s.atmosfer}. End: direct eye contact, says "${cta}", ${campaign}.
+
+Authentic iPhone style, handheld, natural lighting, casual. ${textNote}. No music, Bahasa Indonesia voice-over only. Motion: ${s.visual}.${briefLine}
+
+--motion ${motionTag} --ar 9:16 --duration ${dur}`;
+}
+
+function fmtLuma(x){
+  const {s,modelDesc,dur,brand,produk,masalah,manfaat,campaign,cta,brief,noText,filmSelf}=x;
+  const briefLine=brief?`\n\nAdditional direction: ${brief}`:'';
+  const textNote=noText?'No captions or text on screen.':'Clean captions overlay, synced to narration.';
+  return `A ${dur}-second cinematic UGC-style product advertisement, vertical 9:16 format, captured in a naturalistic iPhone aesthetic.
+
+The video opens on a tight, intimate close-up — the texture and reality of ${masalah} fills the frame. Natural light catches every detail. There is no title card, no introduction — just immediate visual truth. ${s.name} editing style takes over: ${s.alur}.
+
+A ${modelDesc} films ${filmSelf} with the unselfconscious quality of someone sharing something genuine. She holds "${produk}" by ${brand} — the product feels like a natural extension of her hand, not a prop. We watch her use it. The benefit — ${manfaat} — becomes visible, real, undeniable. The atmosphere is ${s.atmosfer.toLowerCase()}.
+
+In the closing seconds, she addresses the viewer directly. Her voice is ${s.narasi.toLowerCase()}. She says: "${cta}". Campaign offer: ${campaign}. The frame lingers for two beats after she speaks.
+
+${textNote} Audio: Bahasa Indonesia voice-over only, no music, natural ambient texture.${briefLine}`;
+}
+
+function fmtHailuo(x){
+  const {s,modelDesc,dur,brand,produk,masalah,manfaat,campaign,cta,brief,noText}=x;
+  const briefLine=brief?`\n[EXTRA DIRECTION] ${brief}`:'';
+  const textTag=noText?'on_screen_text: forbidden':'on_screen_text: catchy_captions';
+  return `[Hailuo / MiniMax — UGC Ad]
+format: vertical_9:16 | duration: ${dur}s | type: ugc_product_ad
+
+[character_description]
+model: ${modelDesc}
+appearance: natural, minimal makeup, everyday casual outfit
+behavior: authentic, expressive, speaking to camera
+filming_style: self-recorded iphone, handheld, slight imperfection allowed
+
+[motion_description]
+opening_motion: extreme close-up snap onto ${masalah}, fast zoom or match cut
+mid_motion: ${s.camera} — ${s.ai.split(',').slice(0,2).join(', ')}
+closing_motion: steady medium shot, direct gaze, slight lean forward
+
+[scene_flow]
+① [0–2s] HOOK — ${masalah} extreme close-up. Visual shock. No words, pure image.
+② [2–7s] DEMO — Character introduces "${produk}" (${brand}). Shows benefit: ${manfaat}. Narration: ${s.tone}.
+③ [7–${dur}s] CTA — Direct to camera: "${cta}". Offer: ${campaign}. Urgent and warm.
+
+[style] ${s.name} | ${s.atmosfer} | emotional_goal: ${s.emosi}
+[audio] bahasa_indonesia_voiceover | no_music | natural_ambient
+[${textTag}]${briefLine}`;
+}
+
+function fmtVidu(x){
+  const {s,modelDesc,dur,brand,produk,masalah,manfaat,campaign,cta,brief,noText}=x;
+  const briefLine=brief?`\n<special_note>${brief}</special_note>`:'';
+  const textTag=noText?'<text_overlay>none</text_overlay>':'<text_overlay>catchy_captions_synced_to_vo</text_overlay>';
+  const speedTag=s.ai.includes('Ultra')?'ultra_fast':s.ai.includes('Slow')?'slow_cinematic':'medium';
+  return `<vidu_prompt>
+  <format>vertical_9x16</format>
+  <duration>${dur}s</duration>
+  <style>${s.name}</style>
+
+  <subject>
+    <description>${modelDesc}</description>
+    <look>natural, minimal makeup, casual</look>
+    <filming>iphone_ugc, handheld, authentic</filming>
+  </subject>
+
+  <segment id="1" time="0-2s" label="HOOK">
+    <shot>extreme_close_up</shot>
+    <action>Visual hook on: ${masalah}. Snap zoom or whip cut. Maximum impact first 1.5s.</action>
+    <motion>${s.camera.split('|')[0].trim()}</motion>
+    <speed>fast</speed>
+  </segment>
+
+  <segment id="2" time="2-7s" label="PRODUCT">
+    <shot>${s.camera}</shot>
+    <action>Introduces "${produk}" by ${brand}. Demonstrates: ${manfaat}. ${s.alur}</action>
+    <atmosphere>${s.atmosfer}</atmosphere>
+    <speed>${speedTag}</speed>
+    <tone>${s.tone}</tone>
+  </segment>
+
+  <segment id="3" time="7-${dur}s" label="CTA">
+    <shot>medium_close_up, direct_eye_contact</shot>
+    <action>Delivers: "${cta}". Offer: ${campaign}.</action>
+    <speed>medium</speed>
+  </segment>
+
+  <audio>bahasa_indonesia_voiceover_only, no_music, natural_ambient</audio>
+  ${textTag}
+  <quality>smooth, no_artifacts, consistent_proportions</quality>${briefLine}
+</vidu_prompt>`;
+}
+
+function fmtSora2(x){
+  const {s,modelDesc,dur,brand,produk,masalah,manfaat,campaign,cta,brief,noText,filmSelf}=x;
+  const briefLine=brief?`\n\nCreative direction from the brand: ${brief}`:'';
+  const textNote=noText?'There is no text, no captions, no graphic overlays of any kind on screen throughout the video — every message is carried by the voice and the image alone.':'On-screen captions appear at key moments — bold, clean, readable, perfectly synced to the spoken words.';
+  return `Generate a ${dur}-second vertical (9:16 aspect ratio) social media advertisement in the style of authentic UGC content, specifically designed for TikTok and Instagram Reels. The overall aesthetic should feel like someone genuinely filmed this on their iPhone — slightly imperfect framing, natural handheld movement, real lighting from the environment, the kind of video a real person would make and post.
+
+The subject of the video is ${modelDesc}. She is not performing for a camera crew. She is filming ${filmSelf} — or occasionally turning the camera toward the product — with the unguarded quality of someone who genuinely wants to share something with a friend. Her energy, expressions, and timing all feel spontaneous, never rehearsed.
+
+The video follows the ${s.name} format. ${s.objective} The emotional journey: ${s.emosi}.
+
+Opening (0–2 seconds): The video begins without warning. We cut immediately to an extreme close-up of ${masalah} — visceral, real, impossible to look away from. The camera movement in these opening moments is ${s.camera.split('|')[0].trim().toLowerCase()}, and the editing is ${s.ai.includes('Ultra')?'staccato — cuts every half second, each frame landing like a punch':s.ai.includes('Slow')?'deliberate and slow — each shot lingers, building sensation':'rhythmic and purposeful'}. There is no introduction, no context-setting — just the problem, shown directly.
+
+Middle (2–7 seconds): She introduces "${produk}" — a product by ${brand}. We watch her use it. The demonstration is natural, unforced. The camera captures ${s.camera.toLowerCase()} with atmosphere that feels ${s.atmosfer.toLowerCase()}. As she uses the product, the benefit becomes visible: ${manfaat}. Her narration is ${s.tone.toLowerCase()} — she speaks in Bahasa Indonesia, quickly and expressively.
+
+Closing (7–${dur} seconds): She looks directly into the camera. Her voice carries urgency: "${cta}". The campaign offer is: ${campaign}. After her final word, the frame holds for two or three beats — enough time for the message to land.
+
+${textNote} There is no background music whatsoever. The only audio is her voice — in Bahasa Indonesia — and the natural sounds of the environment. The narration pace is ${s.narasi.toLowerCase()}.${briefLine}`;
+}
+
+function build(){
+  const x=getVars();
+  const platform=v('platform')||'generic';
+  if(platform==='grok') return fmtGrok(x);
+  if(platform==='veo') return fmtVeo(x);
+  if(platform==='seedance') return fmtSeedance(x);
+  if(platform==='happyhorse') return fmtHappyhorse(x);
+  if(platform==='kling') return fmtKling(x);
+  if(platform==='runway') return fmtRunway(x);
+  if(platform==='pika') return fmtPika(x);
+  if(platform==='luma') return fmtLuma(x);
+  if(platform==='hailuo') return fmtHailuo(x);
+  if(platform==='vidu') return fmtVidu(x);
+  if(platform==='sora2') return fmtSora2(x);
+  return fmtGeneric(x);
+}
+
+function render(){
+  document.getElementById('output').textContent=build();
+  document.getElementById('styleDesc').textContent=(STYLES[v('style')]||{}).desc||'';
+  document.getElementById('platformDesc').textContent=(PLATFORM_META[v('platform')]||{}).desc||'';
+}
+ids.forEach(id=>document.getElementById(id)?.addEventListener('input',render));
+document.querySelectorAll('input[name="gender"],input[name="estetika"],input[name="kondisi"]').forEach(el=>el.addEventListener('change',render));
+function copyOut(){
+  const text=build();
+  const done=()=>{
+    const b=document.getElementById('copyBtn');
+    b.textContent='✓ Copied'; b.classList.add('copied');
+    setTimeout(()=>{b.textContent='Copy'; b.classList.remove('copied')},1500);
+  };
+  if(navigator.clipboard&&window.isSecureContext){
+    navigator.clipboard.writeText(text).then(done).catch(()=>fallbackCopy(text,done));
+  } else {
+    fallbackCopy(text,done);
+  }
+}
+function fallbackCopy(text,done){
+  const ta=document.createElement('textarea');
+  ta.value=text; ta.style.position='fixed'; ta.style.opacity='0';
+  document.body.appendChild(ta); ta.focus(); ta.select();
+  try{document.execCommand('copy'); done();}catch(e){}
+  document.body.removeChild(ta);
+}
+render();
+</script>
+</body>
+</html>
